@@ -600,7 +600,15 @@ class ViewerActivity : Activity() {
 
     private fun editCurrent() {
         val e = current() ?: return
-        MediaActions.edit(this, e.uri, e.mime)
+        // Ask for write access first; Lumen can't hand an editor access it doesn't hold.
+        if (MediaActions.canWrite(this, e.uri) ||
+            !MediaActions.startRequest(this, lumen.repo.writeRequest(e.uri), MediaActions.REQ_EDIT)) openEditor()
+    }
+
+    /** After the request, allowed or not: if not, the editor saves a copy. Never asks again, so it can't loop. */
+    private fun openEditor() {
+        val e = current() ?: return
+        MediaActions.edit(this, e.uri, e.mime, MediaActions.canWrite(this, e.uri))
     }
 
     private fun trashCurrent() {
@@ -628,6 +636,7 @@ class ViewerActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == MediaActions.REQ_EDIT) return openEditor()
         val done = pending ?: return
         if (resultCode != RESULT_OK) return
         val (index, entry) = done

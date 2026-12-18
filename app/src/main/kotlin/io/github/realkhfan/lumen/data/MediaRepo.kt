@@ -195,6 +195,10 @@ class MediaRepo(private val context: Context, private val main: Handler) {
         MediaStore.createTrashRequest(resolver, items.map { uriOf(it) }, toBin)
     }
 
+    /** Ask Android to let Lumen change a photo (no prompt with media management on). Null outside MediaStore. */
+    fun writeRequest(uri: Uri): PendingIntent? =
+        if (isMediaUri(uri)) request { MediaStore.createWriteRequest(resolver, listOf(uri)) } else null
+
     /** Ask Android to delete items for good. */
     fun deleteRequest(items: Collection<MediaItem>): PendingIntent? = request {
         MediaStore.createDeleteRequest(resolver, items.map { uriOf(it) })

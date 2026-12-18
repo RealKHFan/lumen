@@ -1,7 +1,9 @@
 package io.github.realkhfan.lumen.screens
 
+import android.app.PendingIntent
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Intent
 import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
@@ -97,6 +99,11 @@ class FakeMediaProvider : ContentProvider() {
         p.color = Color.argb(60, 255, 255, 255)
         c.drawRect(0f, 0f, 400f, 40f, p)
         return bmp
+    }
+
+    /** MediaStore.createWriteRequest and friends: hand back a stand-in for Android's confirmation screen. */
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle = Bundle().apply {
+        putParcelable("result", PendingIntent.getActivity(context, 0, Intent(method), PendingIntent.FLAG_IMMUTABLE))
     }
 
     override fun getType(uri: Uri): String = "image/jpeg"

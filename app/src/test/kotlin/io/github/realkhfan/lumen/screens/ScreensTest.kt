@@ -2,7 +2,9 @@ package io.github.realkhfan.lumen.screens
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.Looper
 import android.view.View
@@ -12,8 +14,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.realkhfan.lumen.FolderActivity
 import io.github.realkhfan.lumen.LumenApp
 import io.github.realkhfan.lumen.MainActivity
+import io.github.realkhfan.lumen.MediaActions
 import io.github.realkhfan.lumen.viewer.ViewerActivity
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -121,12 +126,32 @@ class ScreensTest {
     }
 
     @Test
-    fun viewer() {
-        val intent = Intent(app, ViewerActivity::class.java)
-            .putExtra(ViewerActivity.EXTRA_SOURCE, ViewerActivity.SOURCE_LIBRARY)
-            .putExtra(ViewerActivity.EXTRA_START_ID, 1L)
-            .putExtra(ViewerActivity.EXTRA_FROM, Rect(0, 300, 280, 580))
-        shoot(start(Robolectric.buildActivity(ViewerActivity::class.java, intent)), "viewer")
+    fun viewer() = shoot(viewerAt(1), "viewer")
+
+    // Not screenshots: Edit on a photo Lumen may not change crashed 1.0.7 (Android refused to pass on write access).
+    @Test
+    @Config(shadows = [NoWriteAccess::class])
+    fun editAsksForWriteAccessFirst() {
+        addEditor()
+        val a = viewerAt(1)
+        find(a) { it.contentDescription == "Edit" }!!.performClick()
+        assertEquals(MediaActions.REQ_EDIT, shadowOf(a).lastIntentSenderRequest?.requestCode)
+        // Android's "Allow Lumen to modify this photo?" screen opens, not an editor.
+        assertEquals("create_write_request", shadowOf(a).nextStartedActivity?.action)
+        // Declined: the editor still opens, read-only, so it can save a copy.
+        @Suppress("DEPRECATION") // the only way to answer a startIntentSenderForResult, which Lumen uses like MediaStore asks
+        shadowOf(a).callOnActivityResult(MediaActions.REQ_EDIT, Activity.RESULT_CANCELED, null)
+        val edit = editIntent(a)
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, edit.flags and READ_WRITE)
+    }
+
+    @Test
+    fun editPassesOnWriteAccessLumenHas() {
+        addEditor()
+        val a = viewerAt(1)
+        find(a) { it.contentDescription == "Edit" }!!.performClick()
+        assertNull("asked Android without need", shadowOf(a).lastIntentSenderRequest)
+        assertEquals(READ_WRITE, editIntent(a).flags and READ_WRITE)
     }
 
     @Test
@@ -138,6 +163,28 @@ class ScreensTest {
     // ------------------------------------------------------------------ helpers
 
     private fun main(): Activity = start(Robolectric.buildActivity(MainActivity::class.java))
+
+    private fun viewerAt(id: Long): Activity {
+        val intent = Intent(app, ViewerActivity::class.java)
+            .putExtra(ViewerActivity.EXTRA_SOURCE, ViewerActivity.SOURCE_LIBRARY)
+            .putExtra(ViewerActivity.EXTRA_START_ID, id)
+            .putExtra(ViewerActivity.EXTRA_FROM, Rect(0, 300, 280, 580))
+        return start(Robolectric.buildActivity(ViewerActivity::class.java, intent))
+    }
+
+    /** An installed photo editor, so Lumen has somewhere to send the photo. */
+    private fun addEditor() {
+        val editor = ComponentName("org.example.editor", "org.example.editor.Editor")
+        shadowOf(app.packageManager).addActivityIfNotPresent(editor)
+        shadowOf(app.packageManager).addIntentFilterForActivity(editor, IntentFilter(Intent.ACTION_EDIT).apply { addDataType("image/*") })
+    }
+
+    /** The edit request inside the "Edit with" chooser Lumen just opened. */
+    private fun editIntent(a: Activity): Intent {
+        val chooser = shadowOf(a).nextStartedActivity
+        assertNotNull("no editor opened", chooser)
+        return chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!.also { assertEquals(Intent.ACTION_EDIT, it.action) }
+    }
 
     private fun <T : Activity> start(controller: ActivityController<T>): T {
         val activity = controller.setup().get()
@@ -175,5 +222,9 @@ class ScreensTest {
         is android.widget.TextView -> v.text?.toString() == text
         is ViewGroup -> (0 until v.childCount).any { hasText(v.getChildAt(it), text) }
         else -> false
+    }
+
+    private companion object {
+        const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

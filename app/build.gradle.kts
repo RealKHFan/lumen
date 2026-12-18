@@ -21,9 +21,9 @@ android {
         minSdk = 31
         targetSdk = 36
         // Above anything the real Google Photos uses, so the Play Store never offers it as an
-        // "update". Format 20MMmmpp00: 1.0.7 = 2000010700.
-        versionCode = 2000010700
-        versionName = "1.0.7"
+        // "update". Format 20MMmmpp00: 1.0.8 = 2000010800.
+        versionCode = 2000010800
+        versionName = "1.0.8"
     }
 
     signingConfigs {

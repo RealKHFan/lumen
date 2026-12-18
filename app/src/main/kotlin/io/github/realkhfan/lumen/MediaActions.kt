@@ -7,7 +7,9 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentSender
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Process
 import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
@@ -19,6 +21,7 @@ object MediaActions {
     const val REQ_RESTORE = 102
     const val REQ_DELETE = 103
     const val REQ_UNDO = 104
+    const val REQ_EDIT = 105
 
     fun share(activity: Activity, uris: List<Uri>, mimes: List<String>) {
         if (uris.isEmpty()) return
@@ -43,15 +46,27 @@ object MediaActions {
         return if (families.size == 1) families[0] + "/*" else "*/*"
     }
 
-    fun edit(activity: Activity, uri: Uri, mime: String) {
+    /** Without [writable] the editor can only read the photo, so it saves its result as a copy. */
+    fun edit(activity: Activity, uri: Uri, mime: String, writable: Boolean) {
+        val write = if (writable) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0
         val intent = Intent(Intent.ACTION_EDIT).setDataAndType(uri, mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or write)
         if (activity.packageManager.queryIntentActivities(intent, 0).isEmpty()) {
             Toast.makeText(activity, R.string.no_editor, Toast.LENGTH_SHORT).show()
             return
         }
-        start(activity, Intent.createChooser(intent, activity.getString(R.string.action_edit)))
+        try {
+            start(activity, Intent.createChooser(intent, activity.getString(R.string.action_edit)))
+        } catch (e: SecurityException) {
+            // Android refused to pass on write access after all: open it read-only rather than crash.
+            if (writable) edit(activity, uri, mime, writable = false) else throw e
+        }
     }
+
+    /** Lumen can only let an editor change a photo when Lumen itself may change it. */
+    fun canWrite(activity: Activity, uri: Uri): Boolean =
+        activity.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
 
     fun useAs(activity: Activity, uri: Uri, mime: String) {
         val intent = Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(uri, mime)
