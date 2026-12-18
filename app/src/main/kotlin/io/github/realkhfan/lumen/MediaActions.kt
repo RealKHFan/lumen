@@ -22,6 +22,7 @@ object MediaActions {
     const val REQ_DELETE = 103
     const val REQ_UNDO = 104
     const val REQ_EDIT = 105
+    const val REQ_MARKUP = 106
 
     fun share(activity: Activity, uris: List<Uri>, mimes: List<String>) {
         if (uris.isEmpty()) return

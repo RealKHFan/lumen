@@ -2,6 +2,7 @@ package io.github.realkhfan.lumen.screens
 
 import android.app.PendingIntent
 import android.content.ContentProvider
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.AssetFileDescriptor
@@ -37,6 +38,7 @@ class FakeMediaProvider : ContentProvider() {
         val idArg = queryArgs?.getStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS)
             ?.takeIf { queryArgs.getString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION)?.contains("_id") == true }
             ?.firstOrNull()?.toLongOrNull()
+            ?: uri.lastPathSegment?.toLongOrNull()
         val rows = items.filter { item ->
             when {
                 idArg != null -> item.id == idArg
@@ -78,6 +80,7 @@ class FakeMediaProvider : ContentProvider() {
     @Synchronized
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val id = uri.lastPathSegment?.toLongOrNull() ?: 0L
+        if (id in saved) return ParcelFileDescriptor.open(savedFile(id), ParcelFileDescriptor.parseMode(mode))
         val file = File(context!!.cacheDir, "fake_$id.png")
         if (!file.exists()) file.outputStream().use { picture(id).compress(Bitmap.CompressFormat.PNG, 100, it) }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -107,10 +110,25 @@ class FakeMediaProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String = "image/jpeg"
-    override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor? = null
-    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
-    override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
-    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
+    override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor = query(uri, p, null, null)
+    /** Pictures Lumen saved (the editor's copies), by id, with their columns as last written. */
+    val saved = LinkedHashMap<Long, ContentValues>()
+
+    fun savedFile(id: Long) = File(context!!.cacheDir, "saved_$id")
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri {
+        val id = 10_000L + saved.size
+        saved[id] = ContentValues(values)
+        return ContentUris.withAppendedId(uri, id)
+    }
+
+    override fun delete(uri: Uri, s: String?, a: Array<out String>?) = if (saved.remove(ContentUris.parseId(uri)) != null) 1 else 0
+
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?): Int {
+        val row = saved[ContentUris.parseId(uri)] ?: return 0
+        if (v != null) row.putAll(v)
+        return 1
+    }
 
     companion object {
         private const val HOUR = 3_600_000L

@@ -31,6 +31,7 @@ import io.github.realkhfan.lumen.compat.Compat
 import io.github.realkhfan.lumen.core.FolderFilter
 import io.github.realkhfan.lumen.core.MediaItem
 import io.github.realkhfan.lumen.core.Review
+import io.github.realkhfan.lumen.editor.EditorActivity
 import io.github.realkhfan.lumen.data.MediaRepo
 import io.github.realkhfan.lumen.lumen
 import io.github.realkhfan.lumen.ui.BottomSheet
@@ -215,7 +216,9 @@ class ViewerActivity : Activity() {
             }
             else -> {
                 action(R.drawable.ic_share, R.string.action_share) { withUnlock { shareCurrent() } }
-                action(R.drawable.ic_edit, R.string.action_edit) { withUnlock { editCurrent() } }
+                action(R.drawable.ic_edit, R.string.action_edit) {
+                    withUnlock { if (current()?.isVideo == true) editCurrent() else drawOnCurrent() }
+                }
                 action(R.drawable.ic_info, R.string.action_info) { showInfo() }
                 action(R.drawable.ic_delete, R.string.action_move_to_bin) { withUnlock { trashCurrent() } }
             }
@@ -598,6 +601,13 @@ class ViewerActivity : Activity() {
         MediaActions.share(this, listOf(e.uri), listOf(e.mime))
     }
 
+    /** Lumen's own editor. It saves a copy, so it needs no write access to the original. */
+    private fun drawOnCurrent() {
+        val e = current() ?: return
+        startActivityForResult(Intent(this, EditorActivity::class.java).setDataAndType(e.uri, e.mime), MediaActions.REQ_MARKUP)
+    }
+
+    /** Another app's editor: videos, and photos from the menu. */
     private fun editCurrent() {
         val e = current() ?: return
         // Ask for write access first; Lumen can't hand an editor access it doesn't hold.
@@ -637,6 +647,10 @@ class ViewerActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == MediaActions.REQ_EDIT) return openEditor()
+        if (requestCode == MediaActions.REQ_MARKUP) {
+            if (resultCode == RESULT_OK) Snack.show(root, palette, getString(R.string.editor_saved), bottomBar.height + dp(8))
+            return
+        }
         val done = pending ?: return
         if (resultCode != RESULT_OK) return
         val (index, entry) = done
@@ -693,7 +707,8 @@ class ViewerActivity : Activity() {
         if (mode != Mode.BIN) {
             menu.menu.add(0, 1, 0, R.string.action_use_as)
             menu.menu.add(0, 2, 1, R.string.action_open_with)
-            if (mode == Mode.CAMERA || mode == Mode.EXTERNAL) menu.menu.add(0, 3, 2, R.string.action_open_lumen)
+            if (!e.isVideo) menu.menu.add(0, 4, 2, R.string.action_edit_other)
+            if (mode == Mode.CAMERA || mode == Mode.EXTERNAL) menu.menu.add(0, 3, 3, R.string.action_open_lumen)
         } else {
             menu.menu.add(0, 2, 1, R.string.action_open_with)
         }
@@ -701,6 +716,7 @@ class ViewerActivity : Activity() {
             when (mi.itemId) {
                 1 -> withUnlock { MediaActions.useAs(this, e.uri, e.mime) }
                 2 -> withUnlock { MediaActions.openWith(this, e.uri, e.mime) }
+                4 -> withUnlock { editCurrent() }
                 3 -> withUnlock {
                     startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }

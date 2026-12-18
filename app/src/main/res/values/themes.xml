@@ -18,6 +18,12 @@
         <item name="android:windowSplashScreenIconBackgroundColor">@color/launcher_bg</item>
     </style>
 
+    <!-- The editor is black like the viewer; its dialogs follow light/dark mode. -->
+    <style name="Theme.Lumen.Editor">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">#FF000000</item>
+    </style>
+
     <!-- The viewer draws its own black background so it can fade in from the tapped thumbnail. -->
     <style name="Theme.Lumen.Viewer">
         <item name="android:windowBackground">@android:color/transparent</item>

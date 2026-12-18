@@ -63,6 +63,14 @@
             android:exported="false"
             android:label="@string/settings" />
 
+        <!-- Rotating or a theme change keeps the drawing: the screen re-lays out instead of restarting. -->
+        <activity
+            android:name="io.github.realkhfan.lumen.editor.EditorActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Lumen.Editor"
+            android:windowSoftInputMode="adjustNothing" />
+
         <activity
             android:name="io.github.realkhfan.lumen.viewer.ViewerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"

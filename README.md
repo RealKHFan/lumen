@@ -30,7 +30,10 @@ No internet permission, no tracking, no cloud. Made for GrapheneOS on Pixel phon
 - **Folders**: every folder with a cover and a count. Tap one to see only that folder.
 - **Viewer**: swipe between photos, pinch or double-tap to zoom, swipe down to close,
   swipe up for details (date, file, size, camera settings, location if you allow it).
-  Videos play inline. Share, edit with another app, or move to the bin.
+  Videos play inline. Share, draw on it, edit with another app (in the ⋮ menu), or move to the bin.
+- **Editor**: draw with a pen, add lines, arrows, rectangles, ovals and text in 8 colours
+  (black by default) and 3 sizes, with undo and redo. "Save copy" saves the drawing as a new
+  photo next to the original, which stays untouched.
 - **Camera thumbnail**: tap the round preview in Pixel Camera and Lumen opens the photo you
   just took. Swipe to see older shots.
 - **Locked phone**: from the lock screen, Lumen only shows the photos of that camera session.
@@ -80,8 +83,9 @@ Check a download with `apksigner verify --print-certs Lumen-x.y.z.apk`, or with
 - No ads, no accounts, no third-party libraries in the app (only Kotlin's standard library).
 - If Lumen crashes, the error report is saved on the phone and shown next time with a Copy button.
   It's never sent anywhere.
-- Lumen never copies or uploads your photos. It reads them through Android's media database,
-  and moving to the bin, restoring and deleting all go through Android's own confirmation screens.
+- Lumen never uploads your photos or changes the originals. It reads them through Android's media
+  database, and moving to the bin, restoring and deleting all go through Android's own confirmation
+  screens. The editor only adds a new copy, without camera details or location.
 - Photo locations are only read after you tap "Show location" and allow it.
 
 ## Build from source
@@ -110,6 +114,7 @@ LUMEN_KEYSTORE=/path/to/key.jks LUMEN_KEYSTORE_PASSWORD=... LUMEN_KEY_ALIAS=lume
 | `data/` | Reading photos from Android's media database, thumbnails, settings |
 | `grid/` | The photo grid: rows, thumbnails, pinch to resize, drag to select, fast scroller |
 | `viewer/` | Full-screen viewer, swipe pager, zoomable image, video player, details panel |
+| `editor/` | Drawing on a photo: pen, shapes, text, undo and redo, saving the copy |
 | `ui/` | Colours, fonts, the floating navigation pill, bottom sheet, small helpers |
 | `compat/` | The only place that uses APIs newer than Android 12 |
 | `MainActivity`, `FolderActivity`, `SettingsActivity` | The screens |

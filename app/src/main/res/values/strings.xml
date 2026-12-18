@@ -148,4 +148,41 @@
     <string name="settings_source_summary">github.com/RealKHFan/lumen</string>
     <string name="settings_licenses">Open-source licenses</string>
     <string name="settings_licenses_summary">Lumen: GNU GPL v3. Font: SIL Open Font License. Icons: Apache 2.0.</string>
+
+    <!-- Editor -->
+    <string name="action_edit_other">Edit in another app</string>
+    <string name="editor_close">Close</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_save">Save copy</string>
+    <string name="editor_saving">Saving…</string>
+    <string name="editor_saved">Saved as a copy</string>
+    <string name="editor_save_failed">Couldn\'t save the copy</string>
+    <string name="editor_open_failed">Couldn\'t open this photo</string>
+    <string name="editor_canvas">Photo to draw on</string>
+    <string name="editor_pen">Pen</string>
+    <string name="editor_line">Line</string>
+    <string name="editor_arrow">Arrow</string>
+    <string name="editor_rectangle">Rectangle</string>
+    <string name="editor_oval">Oval</string>
+    <string name="editor_text">Text</string>
+    <string name="editor_size">Size: %s</string>
+    <string name="editor_size_thin">Thin</string>
+    <string name="editor_size_medium">Medium</string>
+    <string name="editor_size_thick">Thick</string>
+    <string name="editor_add_text">Add text</string>
+    <string name="editor_change_text">Change text</string>
+    <string name="editor_text_hint">Type here</string>
+    <string name="editor_done">Done</string>
+    <string name="editor_remove_text">Remove</string>
+    <string name="editor_discard_title">Discard your drawing?</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="color_black">Black</string>
+    <string name="color_white">White</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
 </resources>
